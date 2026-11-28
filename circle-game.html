@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحدّي الدائرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: برنامج مسابقات مدرسي مبهج ومرتب
+IDEA: ساحة مسابقة تلفزيونية، بطاقات إجابات ملونة بحروف أ ب ج د
+PICTURE: شخصية «دائرة» لها مركز ونصف قطر، وساحة اللعب نفسها
+COLOUR and TYPE: نيلي عميق، وردي، أصفر، فيروزي، برتقالي — Lalezar للعناوين، Tajawal للنص
+LAYOUT: شريط علوي، سؤال في الوسط، أربع بطاقات في الزوايا
+*/
+:root{--bg:#1b1240;--bg2:#2a1b63;--pink:#ff3d8b;--yel:#ffc93c;--teal:#16cbbf;--org:#ff8a3d;--vio:#8b5cf6;--ink:#1b1240;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:#fff;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.disp{font-family:Lalezar,Tajawal,sans-serif;font-weight:400}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,textarea:focus,select:focus{outline:3px solid var(--yel);outline-offset:3px}
+.scr{position:fixed;inset:0;display:none}
+.scr.on{display:flex}
+.bgfx{position:absolute;inset:0;background:radial-gradient(circle at 85% 15%,#ff3d8b40,transparent 35%),radial-gradient(circle at 10% 90%,#16cbbf33,transparent 40%),radial-gradient(circle at 50% 50%,var(--bg2),var(--bg) 70%);overflow:hidden}
+.bgfx i{position:absolute;border:3px solid #ffffff14;border-radius:50%;animation:float 14s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-30px) scale(1.05)}}
+.btn{border:0;border-radius:18px;padding:0 30px;height:60px;font-size:22px;font-weight:800;color:#fff;background:var(--pink);box-shadow:0 6px 0 #b0185b;transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b0185b}
+.btn.y{background:var(--yel);color:var(--ink);box-shadow:0 6px 0 #c08a00}
+.btn.g{background:#ffffff1f;box-shadow:none;border:2px solid #ffffff40;height:48px;font-size:17px}
+/* البداية */
+#home{align-items:center;justify-content:center;padding:24px}
+.hero{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;max-width:1100px;width:100%}
+.hero h1{font-size:clamp(54px,8vw,104px);line-height:1;color:var(--yel);text-shadow:0 6px 0 var(--pink)}
+.hero p.lead{font-size:clamp(18px,2vw,23px);margin:16px 0 28px;color:#e9e3ff;max-width:30em}
+.opts{display:grid;gap:14px;margin-bottom:28px}
+.opt{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.opt b{width:6.5em;color:#cfc4ff;font-size:16px}
+.seg{display:inline-flex;background:#ffffff14;border-radius:14px;padding:4px}
+.seg button{border:0;background:none;color:#e9e3ff;font-size:17px;font-weight:700;padding:10px 18px;border-radius:11px;min-height:44px}
+.seg button.on{background:#fff;color:var(--ink)}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.mascot{width:100%;max-width:420px;justify-self:center;filter:drop-shadow(0 20px 30px #0006);animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px) rotate(-2deg)}}
+/* لوحة المعلمة */
+#panel{position:fixed;inset:0;background:#0b0620cc;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#panel.on{display:flex}
+.sheet{background:#fff;color:var(--ink);border-radius:26px;padding:26px;width:min(860px,100%);max-height:92vh;overflow:auto}
+.sheet h2{font-size:34px;color:var(--vio)}
+.sheet p{color:#5b5378;font-size:15px;margin:6px 0 12px}
+.sheet textarea{width:100%;height:42vh;border:2px solid #e4dcff;border-radius:16px;padding:14px;font:16px/1.8 Tajawal,sans-serif;resize:vertical}
+.sheet .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.sheet select{height:46px;border:2px solid #e4dcff;border-radius:12px;font:16px Tajawal;padding:0 10px}
+#perr{color:var(--bad);font-weight:700;min-height:1.4em}
+/* اللعب */
+#game{flex-direction:column}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+#game.camon #cam{display:block}
+#game.camon .bgfx{display:none}
+#shade{position:absolute;inset:0;background:linear-gradient(#1b1240cc,#1b124055 30%,#1b124033 60%,#1b1240aa)}
+#game:not(.camon) #shade{display:none}
+.hud{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(14px,2vw,26px)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;background:#ffffff30}
+.dots i.ok{background:var(--ok)}.dots i.no{background:var(--bad)}.dots i.cur{background:var(--yel);box-shadow:0 0 0 3px #ffc93c55}
+.scores{display:flex;gap:10px}
+.pill{background:#ffffffeb;color:var(--ink);border-radius:99px;padding:8px 18px;font-weight:800;font-size:18px;white-space:nowrap;transition:.2s}
+.pill.turn{background:var(--yel);transform:scale(1.08)}
+.ring{width:64px;height:64px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px}
+.stage{position:relative;z-index:2;flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:14px;padding:0 clamp(14px,2vw,26px) clamp(14px,2vw,26px)}
+.qcard{grid-column:1/-1;justify-self:center;width:min(1000px,100%);background:#fff;color:var(--ink);border-radius:24px;padding:18px 28px;text-align:center;box-shadow:0 10px 0 #0003}
+.qcard small{display:block;color:var(--vio);font-weight:800;font-size:16px;margin-bottom:4px}
+.m{white-space:nowrap;unicode-bidi:isolate}
+.qcard.res{display:flex;align-items:center;gap:20px;text-align:right;animation:pop .3s}
+.qcard .ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:40px;color:#fff;flex:none}
+.qcard .rt{flex:1}.qcard h3{font-size:clamp(28px,3.4vw,44px);line-height:1.15}.qcard .rt p{font-size:clamp(17px,1.8vw,22px);color:#4b4370;margin-top:6px}
+@media(max-width:600px){.qcard.res{flex-wrap:wrap;justify-content:center;text-align:center}.qcard .ic{width:52px;height:52px;font-size:28px}}
+.qcard h2{font-size:clamp(24px,3vw,40px);line-height:1.35}
+.tile{position:relative;border:0;border-radius:22px;color:#fff;display:flex;align-items:center;gap:16px;padding:16px 20px;text-align:right;font-size:clamp(18px,2.3vw,30px);font-weight:800;line-height:1.4;box-shadow:0 8px 0 #0004;overflow:hidden;transition:transform .2s,opacity .3s;width:min(46vw,560px);height:min(100%,170px);animation:pop .35s backwards}
+.tile.t0{background:var(--pink);justify-self:start;align-self:center}
+.tile.t1{background:var(--teal);justify-self:end;align-self:center}
+.tile.t2{background:var(--org);justify-self:start;align-self:end}
+.tile.t3{background:var(--vio);justify-self:end;align-self:end}
+.tile.t1{animation-delay:.08s}.tile.t2{animation-delay:.16s}.tile.t3{animation-delay:.24s}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#game.camon .t0{background:#ff3d8bc4}#game.camon .t1{background:#16cbbfc4}#game.camon .t2{background:#ff8a3dc4}#game.camon .t3{background:#8b5cf6c4}
+.tile .let{flex:none;width:58px;height:58px;border-radius:16px;background:#ffffff33;display:grid;place-items:center;font-family:Lalezar,Tajawal;font-size:34px}
+.tile .txt{flex:1;unicode-bidi:plaintext}
+.tile .fill{position:absolute;inset:auto 0 0 0;height:8px;background:#fff;transform-origin:right;transform:scaleX(var(--p,0))}
+.tile.hot{transform:scale(1.04)}
+.tile.right{background:var(--ok)!important;transform:scale(1.06)}
+.tile.wrong{background:var(--bad)!important;animation:shake .45s}
+.tile.dim{opacity:.3}
+@keyframes shake{25%{translate:-12px}75%{translate:12px}}
+.hint{position:absolute;z-index:3;bottom:14px;left:50%;transform:translateX(-50%);background:#0009;border-radius:99px;padding:8px 18px;font-size:16px;white-space:nowrap}
+/* شاشات فوقية */
+.over{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#1b1240d9;padding:20px}
+.over.on{display:flex}
+#count b{font-size:min(40vw,260px);line-height:1;color:var(--yel);text-shadow:0 10px 0 var(--pink)}
+#count p{font-size:28px;margin-top:8px}
+#count b.go{animation:zoom .9s}
+@keyframes zoom{from{transform:scale(2);opacity:0}}
+#fb{background:none;align-items:center;justify-content:flex-start;padding-top:88px;pointer-events:none}
+#fb .banner{width:min(1000px,94vw);justify-content:space-between;min-height:150px}
+#fb .banner>div:nth-child(2){flex:1;text-align:right}
+.banner{pointer-events:auto;background:#fff;color:var(--ink);border-radius:24px;padding:18px 26px;display:flex;align-items:center;gap:18px;box-shadow:0 14px 40px #0008;max-width:min(900px,94vw);animation:up .35s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.banner .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:36px;color:#fff;flex:none}
+.banner h3{font-size:32px;line-height:1.1}
+.banner p{font-size:18px;color:#4b4370;unicode-bidi:plaintext}
+#quit{flex:none}
+canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+/* النهاية */
+#end{align-items:center;justify-content:center;padding:20px;overflow:auto}
+.endbox{position:relative;width:min(900px,100%);max-height:94vh;overflow:auto;background:#fff;color:var(--ink);border-radius:30px;padding:28px;text-align:center}
+.endbox h2{font-size:clamp(40px,6vw,64px);color:var(--pink);line-height:1.1}
+.stars{font-size:54px;letter-spacing:6px;color:#e4dcff}
+.stars .on{color:var(--yel)}
+.big{font-size:22px;margin:8px 0 18px}
+.review{text-align:right;border-top:2px solid #f0ebff;margin-top:18px}
+.review div{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid #f0ebff;align-items:flex-start}
+.review span.m{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.review p{font-size:16px}.review p b{color:#16803c;unicode-bidi:plaintext}
+@media(max-width:760px){.hint{display:none}.stage{overflow:auto}.hud{flex-wrap:wrap}.ring{width:52px;height:52px}#quit{height:40px;padding:0 14px}.hero{grid-template-columns:1fr;text-align:center}.mascot{max-width:220px;order:-1}.opt{justify-content:center}.cta{justify-content:center}.tile{width:100%;height:auto;min-height:90px;font-size:17px}.tile .let{width:44px;height:44px;font-size:26px}.stage{grid-template-columns:1fr;grid-template-rows:auto}.tile{justify-self:stretch!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- البداية -->
+<section id="home" class="scr on">
+  <div class="bgfx"><i style="width:380px;height:380px;top:-120px;left:-80px"></i><i style="width:220px;height:220px;bottom:40px;right:8%;animation-delay:-5s"></i><i style="width:120px;height:120px;top:30%;left:45%;animation-delay:-9s"></i></div>
+  <div class="hero">
+    <div>
+      <h1 class="disp">تحدّي الدائرة</h1>
+      <p class="lead">قفي أمام الكاميرا وحرّكي يدك فوق البطاقة الصحيحة، أو المسيها. كل إجابة صحيحة نقطة لكِ أو لفريقك!</p>
+      <div class="opts">
+        <div class="opt"><b>طريقة اللعب</b><div class="seg" id="segMode"><button data-v="1" class="on">فردي</button><button data-v="2">فريقان</button></div></div>
+        <div class="opt"><b>التحكم</b><div class="seg" id="segCtl"><button data-v="cam" class="on">الحركة بالكاميرا</button><button data-v="touch">اللمس</button></div></div>
+      </div>
+      <div class="cta">
+        <button class="btn" id="start">ابدئي التحدّي</button>
+        <button class="btn g" id="openPanel">أسئلة المعلمة</button>
+      </div>
+    </div>
+    <svg class="mascot" viewBox="0 0 400 400" aria-hidden="true">
+      <defs><radialGradient id="body" cx="35%" cy="30%"><stop offset="0" stop-color="#ffd36b"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff3d8b"/></radialGradient></defs>
+      <ellipse cx="200" cy="372" rx="120" ry="16" fill="#0005"/>
+      <circle cx="200" cy="190" r="160" fill="url(#body)"/>
+      <circle cx="200" cy="190" r="160" fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="14 16" opacity=".55"/>
+      <path d="M90 110 A130 130 0 0 1 170 52" stroke="#fff" stroke-width="12" stroke-linecap="round" fill="none" opacity=".5"/>
+      <line x1="200" y1="190" x2="335" y2="272" stroke="#1b1240" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="200" cy="190" r="12" fill="#1b1240"/>
+      <text x="250" y="312" font-family="Lalezar,Tajawal" font-size="40" fill="#1b1240">نق</text>
+      <g fill="#fff"><ellipse cx="150" cy="150" rx="28" ry="32"/><ellipse cx="240" cy="150" rx="28" ry="32"/></g>
+      <g fill="#1b1240"><circle cx="156" cy="156" r="14"/><circle cx="246" cy="156" r="14"/></g>
+      <g fill="#fff"><circle cx="161" cy="150" r="5"/><circle cx="251" cy="150" r="5"/></g>
+      <path d="M162 236 Q200 272 238 236" stroke="#1b1240" stroke-width="10" stroke-linecap="round" fill="#fff"/>
+      <circle cx="118" cy="215" r="16" fill="#ff3d8b" opacity=".5"/><circle cx="284" cy="215" r="16" fill="#ff3d8b" opacity=".5"/>
+      <path d="M48 230 Q10 200 30 160" stroke="#ff8a3d" stroke-width="18" stroke-linecap="round" fill="none"/>
+      <path d="M352 230 Q395 200 372 150" stroke="#ff3d8b" stroke-width="18" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
+</section>
+
+<!-- لوحة المعلمة -->
+<div id="panel">
+  <div class="sheet">
+    <h2 class="disp">أسئلة المعلمة</h2>
+    <p>سطر لكل سؤال: السؤال | الإجابة الصحيحة | خيار خاطئ | خيار خاطئ | خيار خاطئ. اكتبي الإجابة الصحيحة دائماً بعد السؤال مباشرة، واللعبة تخلط ترتيب الخيارات.</p>
+    <textarea id="qs" spellcheck="false"></textarea>
+    <div class="row">
+      <label>وقت السؤال <select id="secs"><option>15</option><option selected>20</option><option>30</option><option>45</option></select> ثانية</label>
+      <label>الترتيب <select id="shuf"><option value="1">عشوائي</option><option value="0">كما كُتبت</option></select></label>
+    </div>
+    <p id="perr"></p>
+    <div class="row"><button class="btn" id="save">حفظ</button><button class="btn g" style="color:var(--ink);border-color:#ddd" id="reset">استرجاع أسئلة الدائرة</button></div>
+  </div>
+</div>
+
+<!-- اللعب -->
+<section id="game" class="scr">
+  <div class="bgfx"><i style="width:300px;height:300px;top:20%;left:-100px"></i><i style="width:200px;height:200px;bottom:10%;right:-60px;animation-delay:-6s"></i></div>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="shade"></div>
+  <div class="hud">
+    <div class="dots" id="dots"></div>
+    <div class="scores" id="scores"></div>
+    <div style="display:flex;gap:12px;align-items:center"><button class="btn g" id="quit">إنهاء</button>
+    <div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#ffffff22" stroke="#ffffff30" stroke-width="6"/><circle id="arc" cx="32" cy="32" r="27" fill="none" stroke="#ffc93c" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg><b class="disp" id="tnum">20</b></div></div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="hint" id="hint"></div>
+  <div class="over" id="count"><b class="disp" id="cnum">٣</b><p id="cwho"></p></div>
+  <div class="over" id="fb"></div>
+  <canvas id="fx"></canvas>
+</section>
+
+<!-- النهاية -->
+<section id="end" class="scr">
+  <div class="bgfx"></div>
+  <div class="endbox">
+    <h2 class="disp" id="endh"></h2>
+    <div class="stars" id="stars"></div>
+    <p class="big" id="endtxt"></p>
+    <div class="cta" style="justify-content:center"><button class="btn" id="again">العبي مرة أخرى</button><button class="btn y" id="home2">الشاشة الرئيسية</button></div>
+    <div class="review" id="review"></div>
+  </div>
+</section>
+
+<script>
+{
+const DEF=`ما الصورة القياسية لمعادلة الدائرة التي مركزها (٣ ، -٤) وطول نصف قطرها ٥ وحدات؟ | (س - ٣)² + (ص + ٤)² = ٢٥ | (س + ٣)² + (ص - ٤)² = ٢٥ | (س - ٣)² + (ص + ٤)² = ٥ | (س + ٣)² + (ص - ٤)² = ٥
+ما إحداثيات مركز الدائرة وطول نصف قطرها للمعادلة (س + ٢)² + (ص - ٧)² = ٣٦؟ | المركز (-٢ ، ٧) ونصف القطر ٦ | المركز (٢ ، -٧) ونصف القطر ٦ | المركز (-٢ ، ٧) ونصف القطر ٣٦ | المركز (٢ ، -٧) ونصف القطر ١٨
+ما الصورة العامة لمعادلة الدائرة التي مركزها (٢ ، -١) وطول نصف قطرها ٣؟ | س² + ص² - ٤س + ٢ص - ٤ = ٠ | س² + ص² + ٤س - ٢ص - ٤ = ٠ | س² + ص² - ٤س + ٢ص + ٢ = ٠ | س² + ص² - ٤س + ٢ص + ١٤ = ٠
+ما إحداثيات مركز الدائرة التي معادلتها العامة س² + ص² - ٨س + ٦ص - ١١ = ٠؟ | (٤ ، -٣) | (-٨ ، ٦) | (-٤ ، ٣) | (٨ ، -٦)
+ما طول نصف قطر الدائرة التي معادلتها س² + ص² + ١٠س - ٤ص + ١٣ = ٠؟ | ٤ | ١٦ | ٤٢√ | ٢
+ما الصورة القياسية لمعادلة الدائرة س² + ص² - ٦س + ٢ص - ٦ = ٠؟ | (س - ٣)² + (ص + ١)² = ١٦ | (س - ٣)² + (ص + ١)² = ٦ | (س + ٣)² + (ص - ١)² = ١٦ | (س - ٦)² + (ص + ٢)² = ٤٦
+أيٌّ من المعادلات الآتية تمثل معادلة دائرة حقيقية؟ | ٢س² + ٢ص² - ٨س + ٤ص - ٨ = ٠ | س² + ص² - ٤س + ٢ص + ٩ = ٠ | س² + ٢ص² - ٦س + ٤ص - ٣ = ٠ | س² + ص² + ٣س ص - ٢س + ٤ص - ١ = ٠
+ما قيمة الثابت (ك) التي تجعل المعادلة س² + ص² - ٦س + ٨ص + ك = ٠ تمثل دائرة طول نصف قطرها ٣ وحدات؟ | ١٦ | ٢٢ | -١٦ | ٣٤
+ما معادلة الدائرة في الصورة القياسية التي مركزها (-٣ ، ٥) وتمس محور السينات؟ | (س + ٣)² + (ص - ٥)² = ٢٥ | (س + ٣)² + (ص - ٥)² = ٩ | (س - ٣)² + (ص + ٥)² = ٢٥ | (س + ٣)² + (ص - ٥)² = ٥
+دائرة طرفا قطر فيها هما النقطتان أ(١ ، ٢) و ب(٥ ، -٤). ما معادلتها في الصورة العامة؟ | س² + ص² - ٦س + ٢ص - ٣ = ٠ | س² + ص² + ٦س - ٢ص - ٣ = ٠ | س² + ص² - ٦س + ٢ص - ٤٢ = ٠ | س² + ص² - ٣س + ص - ٣ = ٠`;
+const $=id=>document.getElementById(id);
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const LET=['أ','ب','ج','د'];
+const fmt=s=>esc(s).replace(/[()\d٠-٩سصك²√+\-=×،.\s]{6,}/g,m=>/[²=]/.test(m)?m.replace(/^(\s*)([\s\S]*?)(\s*)$/,(a,b,c,d)=>b+'<span class="m">'+c+'</span>'+d):m);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$('qs').value=store.get('cg_qs',DEF);
+
+let mode=1,ctl='cam',Q=[],qi=0,score=[0,0],turn=0,secs=20,tLeft=0,state='idle',opts=[],prog=[],grace=0,log=[];
+let stream=null,camOn=false,prev=null,actx=null,advT=null;
+const video=$('cam'),sm=document.createElement('canvas'),sx=sm.getContext('2d',{willReadFrequently:true});sm.width=96;sm.height=72;
+
+function seg(id,cb){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)})}
+seg('segMode',v=>mode=+v);seg('segCtl',v=>ctl=v);
+
+const parse=()=>$('qs').value.split('\n').map(l=>l.split('|').map(s=>s.trim()).filter(Boolean)).filter(a=>a.length>=3).map(a=>({q:a[0],right:a[1],opts:a.slice(1,5)}));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+
+$('openPanel').onclick=()=>$('panel').classList.add('on');
+$('save').onclick=()=>{if(!parse().length){$('perr').textContent='اكتبي سؤالاً واحداً على الأقل بالشكل المطلوب.';return}$('perr').textContent='';store.set('cg_qs',$('qs').value);$('panel').classList.remove('on')};
+$('reset').onclick=()=>{$('qs').value=DEF};
+$('panel').onclick=e=>{if(e.target.id==='panel')$('save').click()};
+
+function tone(f,d,type='triangle',w=0){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+w;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sYes=()=>[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',i*.1));
+const sNo=()=>{tone(311,.3,'square');tone(233,.5,'square',.25)};
+const sTick=()=>tone(880,.08,'sine');
+
+async function startCam(){
+  if(stream)return true;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});video.srcObject=stream;await video.play();return true}
+  catch(e){return false}
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+
+$('start').onclick=async()=>{
+  const p=parse();if(!p.length){$('panel').classList.add('on');return}
+  Q=$('shuf').value==='1'?shuffle(p):p;secs=+$('secs').value;
+  score=[0,0];qi=0;log=[];tone(440,.05);
+  show('game');sizeFx();
+  camOn=ctl==='cam'&&await startCam();
+  $('game').classList.toggle('camon',camOn);
+  $('hint').textContent=camOn?'حرّكي يدك فوق البطاقة حتى يمتلئ شريطها':(ctl==='cam'?'لم تعمل الكاميرا هنا — المسي البطاقة للإجابة':'المسي البطاقة للإجابة');
+  countdown();
+};
+$('again').onclick=()=>$('start').click();
+$('home2').onclick=()=>show('home');
+$('quit').onclick=finish;
+
+function renderHud(){
+  $('dots').innerHTML=Q.map((_,i)=>`<i class="${log[i]?(log[i].ok?'ok':'no'):(i===qi?'cur':'')}"></i>`).join('');
+  $('scores').innerHTML=(mode===2?['الفريق الأول','الفريق الثاني']:['نقاطك']).map((n,i)=>`<div class="pill ${mode===2&&i===turn?'turn':''}">${n}: ${AR(score[i])}</div>`).join('');
+}
+
+function countdown(){
+  if(qi>=Q.length){finish();return}
+  turn=mode===2?qi%2:0;state='count';renderHud();$('tnum').textContent=AR(secs);$('arc').style.strokeDashoffset=0;
+  $('stage').innerHTML='';$('fb').classList.remove('on');
+  const c=$('count'),n=$('cnum');c.classList.add('on');
+  $('cwho').textContent=(mode===2?(turn?'دور الفريق الثاني — ':'دور الفريق الأول — '):'')+`السؤال ${AR(qi+1)} من ${AR(Q.length)}`;
+  let k=3;const step=()=>{n.textContent=AR(k);n.classList.remove('go');void n.offsetWidth;n.classList.add('go');sTick();
+    if(k--===1)setTimeout(()=>{c.classList.remove('on');ask()},800);else setTimeout(step,800)};
+  step();
+}
+
+function ask(){
+  const q=Q[qi];opts=shuffle(q.opts);prog=opts.map(()=>0);
+  $('stage').innerHTML=`<div class="qcard"><small>السؤال ${AR(qi+1)}</small><h2>${fmt(q.q)}</h2></div>`+
+    opts.map((o,i)=>`<button class="tile t${i}" data-i="${i}"><span class="let">${LET[i]}</span><span class="txt">${fmt(o)}</span><span class="fill"></span></button>`).join('');
+  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>state==='ask'&&pick(+t.dataset.i));
+  tLeft=secs;grace=performance.now()+1500;prev=null;state='ask';
+}
+
+function pick(i){
+  state='done';
+  const q=Q[qi],ri=opts.indexOf(q.right),ok=i===ri;
+  document.querySelectorAll('.tile').forEach((t,k)=>t.classList.add(k===ri?'right':k===i?'wrong':'dim'));
+  if(ok){score[turn]++;sYes();confetti()}else sNo();
+  log[qi]={ok,chosen:i>=0?opts[i]:null};renderHud();
+  const qc=document.querySelector('.qcard');qc.style.minHeight=qc.offsetHeight+'px';qc.classList.add('res');
+  qc.innerHTML=`<div class="ic" style="background:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✗'}</div><div class="rt"><h3 class="disp">${ok?'إجابة صحيحة! +١':(i<0?'انتهى الوقت':'إجابة غير صحيحة')}</h3>${ok?'':`<p>الإجابة الصحيحة: ${fmt(q.right)}</p>`}</div><button class="btn y" id="next">التالي</button>`;
+  $('next').onclick=next;clearTimeout(advT);advT=setTimeout(next,ok?3500:6000);
+}
+function next(){clearTimeout(advT);if(state!=='done')return;state='idle';qi++;countdown()}
+
+addEventListener('keydown',e=>{
+  if(state==='ask'&&'1234'.includes(e.key)&&+e.key<=opts.length)pick(+e.key-1);
+  else if(state==='done'&&(e.key===' '||e.key==='Enter')){e.preventDefault();next()}
+});
+
+/* كشف الحركة داخل كل بطاقة */
+function zone(el){
+  const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight,vw=video.videoWidth,vh=video.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2,k=sm.width/vw;
+  const xa=(vw-(r.left-ox)/s)*k,xb=(vw-(r.right-ox)/s)*k,ya=(r.top-oy)/s*k,yb=(r.bottom-oy)/s*k;
+  return[Math.max(0,Math.floor(Math.min(xa,xb))),Math.max(0,Math.floor(ya)),Math.min(sm.width,Math.ceil(Math.max(xa,xb))),Math.min(sm.height,Math.ceil(yb))];
+}
+function detect(dt,now){
+  sx.drawImage(video,0,0,sm.width,sm.height);
+  const d=sx.getImageData(0,0,sm.width,sm.height).data,g=new Uint8Array(sm.width*sm.height);
+  for(let i=0;i<g.length;i++)g[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+  if(prev&&now>grace){
+    document.querySelectorAll('.tile').forEach((el,k)=>{
+      const[x1,y1,x2,y2]=zone(el);let n=0,c=0;
+      for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){n++;if(Math.abs(g[y*sm.width+x]-prev[y*sm.width+x])>26)c++}
+      const mv=n&&c/n>.1;prog[k]=Math.max(0,Math.min(1,prog[k]+(mv?dt*1.3:-dt*.45)));
+      el.style.setProperty('--p',prog[k]);el.classList.toggle('hot',mv);
+      if(prog[k]>=1&&state==='ask')pick(k);
+    });
+  }
+  prev=g;
+}
+
+let last=performance.now(),lastSec=0;
+function loop(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(state==='ask'){
+    tLeft-=dt;const f=Math.max(0,tLeft/secs);
+    $('arc').style.strokeDashoffset=169.6*(1-f);$('arc').style.stroke=f<.3?'#ef4444':'#ffc93c';
+    const s=Math.ceil(Math.max(0,tLeft));if(s!==lastSec){lastSec=s;$('tnum').textContent=AR(s);if(s<=3&&s>0)sTick()}
+    if(tLeft<=0)pick(-1);else if(camOn&&video.videoWidth)detect(dt,now);
+  }
+  drawFx(dt);requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+const fx=$('fx'),fc=fx.getContext('2d');let bits=[];
+function sizeFx(){fx.width=innerWidth;fx.height=innerHeight}
+addEventListener('resize',sizeFx);
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cols=['#ff3d8b','#ffc93c','#16cbbf','#8b5cf6','#fff','#ff8a3d'];
+  for(let i=0;i<160;i++)bits.push({x:innerWidth*(.2+Math.random()*.6),y:innerHeight*.45,vx:(Math.random()-.5)*1000,vy:-300-Math.random()*800,r:Math.random()*6,c:cols[i%6],l:2.2});
+}
+function drawFx(dt){
+  fc.clearRect(0,0,fx.width,fx.height);bits=bits.filter(b=>(b.l-=dt)>0);
+  for(const b of bits){b.vy+=1500*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=dt*9;fc.save();fc.translate(b.x,b.y);fc.rotate(b.r);fc.fillStyle=b.c;fc.fillRect(-7,-4,14,8);fc.restore()}
+}
+
+function finish(){
+  clearTimeout(advT);state='idle';stopCam();$('fb').classList.remove('on');$('count').classList.remove('on');
+  const total=Q.length;let head,txt,pct;
+  if(mode===2){
+    head=score[0]===score[1]?'تعادل رائع!':(score[0]>score[1]?'فاز الفريق الأول!':'فاز الفريق الثاني!');
+    txt=`الفريق الأول: ${AR(score[0])} — الفريق الثاني: ${AR(score[1])}`;pct=(score[0]+score[1])/total;
+  }else{pct=score[0]/total;head=pct>=.8?'ممتازة!':pct>=.5?'أحسنتِ!':'محاولة جيدة!';txt=`أجبتِ إجابة صحيحة عن ${AR(score[0])} من ${AR(total)} أسئلة`}
+  const st=pct>=.8?3:pct>=.5?2:pct>0?1:0;
+  $('endh').textContent=head;$('endtxt').textContent=txt;
+  $('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'on':''}">★</span>`).join('');
+  $('review').innerHTML=Q.map((q,i)=>{const l=log[i];return`<div><span class="m" style="background:${!l?'#bbb':l.ok?'var(--ok)':'var(--bad)'}">${!l?'–':l.ok?'✓':'✗'}</span><p>${AR(i+1)}. ${fmt(q.q)}<br>الإجابة: <b>${fmt(q.right)}</b></p></div>`}).join('');
+  show('end');if(st>=2)confetti();
+}
+}
+</script>
+</body>
+</html>
